@@ -1,0 +1,16 @@
+// Bloco a juntar às regras do projeto mjflix, sem apagar nada do que já lá está,
+// logo a seguir à linha:  match /databases/{database}/documents {
+
+    match /mascarade/{sala} {
+      function valido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['d', 't']) && d.keys().hasAll(['d', 't'])
+          && d.d is string && d.d.size() < 20000 && d.t == request.time;
+      }
+      allow get: if true;
+      allow create, update: if valido();
+      match /p/{jogador} {
+        allow read: if true;
+        allow create, update: if valido();
+      }
+    }
