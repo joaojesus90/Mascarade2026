@@ -251,7 +251,7 @@ function tel(){
  if(!me.on)return entrada();
  if(!st)return casca('lig',centro('A ligar ao tablet',ligado?'Confirma que o tablet tem a app aberta na sala '+me.room+'.':'Se demorar, troca entre Wi-Fi e dados móveis.',me.m));
  if(!jaL())return casca('entrando',centro('A entrar…','Só mais um instante.',me.m));
- const g=st.g,meu=me.rid===g.rid?me.val:undefined,res=g.done?.includes(me.id),env=res?'Recebido':'A enviar…',todos=st.ps.filter(p=>!p[3]&&p[0]!==me.id).map(p=>p[0]),j=JOGOS[g.t];
+ const g=st.g,meu=me.rid===g.rid?me.val:undefined,res=g.done?.includes(me.id),env=res?'Recebido':'A enviar',todos=st.ps.filter(p=>!p[3]&&p[0]!==me.id).map(p=>p[0]),j=JOGOS[g.t];
  const espreita=()=>casca('espreita'+g.t+g.ph,centro(j?.tel?j.n:'Olha para o tablet',j?.tel?'Está quase a começar. Olha para o tablet.':'Quando for preciso o telemóvel, ele acorda sozinho.',me.m),j?.tel?j.c:undefined);
  if(!j?.tel||g.ph==='intro')return espreita();
  if(g.t==='quiz'){
