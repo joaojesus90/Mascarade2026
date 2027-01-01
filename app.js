@@ -224,7 +224,8 @@ const ACT={
 };
 function liga(){ligado=0;net=new Net(S.room,'host','',recebe,n=>{const a=!!ligado;ligado=n;if(a!==!!n&&(!S.G||S.G.ph==='intro'))render()});pub()}
 function tablet(){
- S=store('mascarade.tablet2');if(!S||!SALA.test(S.room)||!Array.isArray(S.ps))S=vazio();som=!!S.som;S.ps=S.ps.filter(p=>!/^bot/.test(p.id));
+ S=store('mascarade.tablet2');if(!S||!SALA.test(S.room)||!Array.isArray(S.ps))S=vazio();if(Date.now()-(S.v||0)>5*36e5)S={...vazio(),nivel:S.nivel,som:S.som,used:S.used}; // festa antiga: sala nova
+ som=!!S.som;if(S.ps.some(p=>/^bot/.test(p.id))){S.G=null;S.ps=S.ps.filter(p=>!/^bot/.test(p.id))}
  if(S.G&&(S.G.t==='mn'||S.G.t==='bomba'||S.G.t==='cav'||S.G.gir))S.G=null;if(Date.now()-S.agua>36e5*3)S.agua=Date.now();
  if(!S.G)document.body.insertAdjacentHTML('beforeend',`<div id="pano"><i></i><i></i><div>${mask(0)}<p class="nome">Mascarade</p>${anoNovo()?`<p class="ano">Feliz ${new Date().getFullYear()}!</p>`:''}<button class="b" data-a="abre">Abrir o baile</button></div></div>`);
  liga();render();acordado();
