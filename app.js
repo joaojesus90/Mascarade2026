@@ -41,10 +41,10 @@ const JOGOS={
  cav:{n:'A corrida',m:21,c:'#1b6636',d:'Escolhe um naipe e aposta goles.',r:['Antes da partida, cada um escolhe um naipe e diz em voz alta quantos goles aposta.','Cada carta virada faz avançar a máscara desse naipe.','Quem apostou no vencedor distribui os goles que apostou. Os outros bebem os seus.']},
  roda:{n:'Verdade ou consequência',m:4,c:'#7c1230',d:'A roda escolhe a vítima.',nomes:2,r:['A roda escolhe a vítima.','A vítima escolhe verdade ou consequência.','Quem recusar bebe três goles.']},
  bomba:{n:'A bomba',m:20,c:'#a63e08',d:'Responde e passa o tablet.',r:['Sai um tema e a bomba começa a contar.','Diz um exemplo em voz alta e passa o tablet à pessoa do lado.','Quem o tiver na mão quando rebentar bebe dois goles.']},
- imp:{n:'O impostor',m:1,c:'#3c1a5e',d:'Todos sabem a palavra, menos um.',tel:3,r:['Cada telemóvel mostra a palavra secreta. O impostor não vê nada.','À vez, digam uma palavra relacionada, sem dar demasiado nas vistas.','Depois votam. Se apanharem um impostor, ele bebe três goles. Se não, bebem os outros.']},
+ imp:{n:'O impostor',m:1,c:'#3c1a5e',d:'Todos sabem a palavra, menos um.',tel:3,r:['Cada telemóvel mostra a palavra secreta. O impostor não vê nada.','À vez, digam uma palavra relacionada, sem dar demasiado nas vistas.','Depois votam. Com nove ou mais pessoas há dois impostores e cada um escolhe dois nomes. Impostor apanhado bebe três goles.']},
  quiz:{n:'O quiz',m:9,c:'#173a9c',d:'Dez perguntas, vinte segundos.',tel:2,r:['A pergunta aparece no tablet, a resposta dá-se no telemóvel.','Quanto mais depressa, mais pontos.','Quem errar bebe um gole.']}
 };
-const CREME='#fff3dc', NIVEIS=['Crescendo','Suave','Picante','Sem filtros'];
+const VER=8, CREME='#fff3dc', NIVEIS=['Crescendo','Suave','Picante','Sem filtros'];
 const chama=(on)=>`<svg class="chama ${on?'on':''}" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 0C14 7 22 10 22 19A10 10 0 0 1 2 19C2 14 5 12 6 8C8 10 9 11 9 13C12 10 13 5 12 0Z"/></svg>`;
 
 /* =====================================================  TABLET  ===================================================== */
@@ -62,7 +62,7 @@ function tira(k){let q=k;if(D[k+'2']||D[k+'3']){const a=nivel();if(Date.now()-S.
 function aquece(v){if(!S.G)return;SOM.fogo();const e=document.createElement('div');e.className='sobe';e.setAttribute('role','status');e.innerHTML=`<div>${chama(1)}${chama(v>1)}${chama(v>2)}</div><h2>A temperatura subiu</h2><p>${v===2?'Agora fica picante.':'A partir daqui, sem filtros.'}</p>`;document.body.append(e);e.onclick=()=>e.remove();setTimeout(()=>e.remove(),3200)}
 
 let pubT=0;
-function pub(){save();if(pubT)return;pubT=setTimeout(()=>{pubT=0;S.v=Math.max(S.v+1,Date.now());const G=S.G,o={v:S.v,ps:S.ps.map(p=>[p.id,p.n,p.m,p.x?1:0]),out:S.out.slice(-20),g:{t:G?.t||'',ph:G?.ph||'',rid:G?.rid||'',done:G?.A?Object.keys(G.A):[],...(G?.pub||{})}};net?.send(o);bots?.(o)},250)}
+function pub(){save();if(pubT)return;pubT=setTimeout(()=>{pubT=0;S.v=Math.max(S.v+1,Date.now());const G=S.G,o={v:S.v,ver:VER,ps:S.ps.map(p=>[p.id,p.n,p.m,p.x?1:0]),out:S.out.slice(-20),g:{t:G?.t||'',ph:G?.ph||'',rid:G?.rid||'',done:G?.A?Object.keys(G.A):[],...(G?.pub||{})}};net?.send(o);bots?.(o)},250)}
 const ui=()=>{render();pub()};
 
 function recebe(m){ // cada mensagem do telemóvel traz tudo: quem é e a última resposta
@@ -71,7 +71,7 @@ function recebe(m){ // cada mensagem do telemóvel traz tudo: quem é e a últim
  if(!p){if(S.ps.length>=30)return;p={id:m.id};S.ps.push(p);SOM.entra()}
  p.n=String(m.n||'').trim().slice(0,14)||'Mistério';p.m=(m.m|0)%nMasks;p.f=0;
  const G=S.G;
- if(G?.A&&m.rid===G.rid&&m.val!==undefined&&!G.fechado){const novo=!(p.id in G.A);G.A[p.id]={val:typeof m.val==='string'?m.val.slice(0,120):m.val,ms:Math.max(0,+m.ms||0)};if(novo)SOM.toque();
+ if(G?.A&&m.rid===G.rid&&m.val!==undefined&&!G.fechado){const novo=!(p.id in G.A);G.A[p.id]={val:Array.isArray(m.val)?[...new Set(m.val.map(String))].slice(0,2):typeof m.val==='string'?m.val.slice(0,120):m.val,ms:Math.max(0,+m.ms||0)};if(novo)SOM.toque();
   if(tels().every(q=>G.A[q.id])){const r=G.rid;clearTimeout(G_t);G_t=setTimeout(()=>S.G?.rid===r&&!S.G.fechado&&avanca(),G.ph==='w'?1800:900)}}
  ui()}
 let G_t=0;
@@ -79,7 +79,7 @@ function ronda(ph,seg,pubx={}){const G=S.G;Object.assign(G,{ph,rid:uid(),A:{},fe
 function fecha(){const G=S.G;G.fechado=true;G.fim=0;for(const p of S.ps)if(!p.x)p.f=G.A[p.id]?0:(p.f||0)+1}
 function mostra(ph,pubx={}){const G=S.G;Object.assign(G,{ph,rid:uid(),pub:pubx,fim:0,fechado:true});ui()}
 
-const conta=(A)=>{const c={};for(const a of Object.values(A))if(a.val)c[a.val]=(c[a.val]||0)+1;return Object.entries(c).filter(([id])=>J(id)).sort((a,b)=>b[1]-a[1])};
+const conta=(A)=>{const c={};for(const a of Object.values(A))for(const v of [].concat(a.val))if(v)c[v]=(c[v]||0)+1;return Object.entries(c).filter(([id])=>J(id)).sort((a,b)=>b[1]-a[1])};
 
 const PASSO={ // o que acontece ao carregar no botão principal (ou ao acabar o tempo)
  nunca(){S.G.q=tira('nunca');S.G.i=(S.G.i||0)+1;S.G.ph='q';ui()},
@@ -103,8 +103,9 @@ ring(){const G=S.G;if(!G.r||!G.r.some(Boolean)){G.r=shuf(['♠','♥','♣','♦
   G.q=tira('baile');G.fila=null;ronda('w',90,{q:G.q})},
  imp(){const G=S.G;
   if(G.ph==='ver'){clearTimeout(G_t);G.ordem=shuf(G.quem);return mostra('fala',{papel:G.papel,tema:'segredo'})}
-  if(G.ph==='fala')return ronda('v',60,{quem:G.quem});
-  if(G.ph==='v'){fecha();const c=conta(G.A);G.c=c;const max=c[0]?.[1];G.top=c.filter(x=>x[1]===max).map(x=>x[0]);G.apanhado=G.top.length===1&&G.imps.includes(G.top[0]);SOM.certo();if(G.apanhado)confetis(50);return mostra('r',{imps:G.imps,palavra:G.pal,apanhado:G.apanhado,quem:G.quem})}
+  if(G.ph==='fala')return ronda('v',75,{quem:G.quem,n:G.imps.length});
+  if(G.ph==='v'){fecha();const c=conta(G.A),n=G.imps.length,lim=c[n-1]?.[1]??1,acima=c.filter(x=>x[1]>lim),igual=c.filter(x=>x[1]===lim); // os n mais votados; um empate no último lugar salva os empatados
+  G.c=c;G.top=(acima.length+igual.length<=n?[...acima,...igual]:acima).map(x=>x[0]);G.ap=G.imps.filter(x=>G.top.includes(x));SOM.certo();if(G.ap.length)confetis(50);return mostra('r',{imps:G.imps,palavra:G.pal,apanhado:G.ap.length===n,ap:G.ap,quem:G.quem})}
   const [pal,tema]=tira('impostor'),t=shuf(tels().map(p=>p.id)),n=t.length>=9?2:1;Object.assign(G,{pal,tema,quem:t,imps:t.slice(0,n),i:(G.i||0)+1});
   G.papel=Object.fromEntries(t.map(id=>[id,G.imps.includes(id)?'':pal]));ronda('ver',0,{papel:G.papel,tema:'segredo'})}
 };
@@ -179,9 +180,9 @@ ring:G=>{const c=G.c,R=c&&REIS[c[0]],rot={J:'J',Q:'Q',K:'K'}[c?.[0]]||c?.[0],k4=
   const [id,a]=G.cur;moldura('br'+G.rid,`<p class="resp" style="font-size:clamp(24px,3vw,40px)">${esc(a)}</p><div class="quem">${mask(J(id)?.m||0)}${nome(id)}</div><p class="bebe">${G.certos.length?`Acertou: ${lista(G.certos.map(nome))}.${G.falhas.length?` Um gole para ${lista(G.falhas.map(nome))}.`:''}`:`Ninguém descobriu. ${nome(id)} distribui três goles.`}</p>`,{baixo:bt(G.fila?.length?'Próxima resposta':'Nova pergunta')})},
  imp:G=>{
   if(G.ph==='ver')return moldura('iv'+G.rid,`${mask(1).replace('class="mask','style="max-width:260px" class="mask')}<p class="frase">Vejam a palavra secreta no telemóvel</p><p class="sub">${G.imps.length>1?'Há dois impostores e nenhum sabe do outro.':'Há um impostor entre vocês.'}</p>${espera()}`,{baixo:bt('Todos já viram','avanca','o s')});
-  if(G.ph==='fala')return moldura('if'+G.rid,`<p class="sub">Duas voltas. Uma palavra relacionada por pessoa.</p><p class="frase">Começa ${nome(G.ordem[0])}</p><p class="sub">Depois segue pela esquerda. Quem hesitar é suspeito.</p>${mask(J(G.ordem[0])?.m||0).replace('class="mask','style="max-width:320px" class="mask')}`,{baixo:bt('Votar no impostor')});
-  if(G.ph==='v')return moldura('ix'+G.rid,`<h2>Quem é o impostor?</h2><p class="sub">Vota no telemóvel.</p>${espera()}`,{topo:relogio(),baixo:bt('Fechar votação','avanca','o s')});
-  moldura('ir'+G.rid,`<div class="esp">${G.imps.map(id=>`<div class="ok" style="width:clamp(130px,20vw,220px);font:400 30px/1.1 Limelight">${mask(J(id)?.m||0)}${nome(id)}</div>`).join('')}</div><h2 style="font-size:clamp(38px,5.4vw,72px)">${G.apanhado?'Impostor apanhado!':'O impostor escapou!'}</h2><p class="sub">A palavra era <b>${esc(G.pal)}</b>.</p><p class="bebe">${G.apanhado?`${nome(G.top[0])} bebe três goles.`:'Bebem um gole todos os que não eram impostores.'}</p>`,{baixo:bt('Nova palavra')})},
+  if(G.ph==='fala')return moldura('if'+G.rid,`<p class="sub">Duas voltas. Uma palavra relacionada por pessoa.</p><p class="frase">Começa ${nome(G.ordem[0])}</p><p class="sub">Depois segue pela esquerda. Quem hesitar é suspeito.</p>${mask(J(G.ordem[0])?.m||0).replace('class="mask','style="max-width:320px" class="mask')}`,{baixo:bt(G.imps.length>1?'Votar nos impostores':'Votar no impostor')});
+  if(G.ph==='v')return moldura('ix'+G.rid,`<h2>${G.imps.length>1?'Quem são os impostores?':'Quem é o impostor?'}</h2><p class="sub">${G.imps.length>1?'Cada um escolhe dois nomes no telemóvel. Podem conspirar em voz alta.':'Vota no telemóvel.'}</p>${espera()}`,{topo:relogio(),baixo:bt('Fechar votação','avanca','o s')});
+  moldura('ir'+G.rid,`<div class="esp">${G.imps.map(id=>`<div class="ok" style="width:clamp(130px,20vw,220px);font:400 30px/1.1 Limelight">${mask(J(id)?.m||0)}${nome(id)}</div>`).join('')}</div><h2 style="font-size:clamp(38px,5.4vw,72px)">${G.imps.length<2?(G.ap.length?'Impostor apanhado!':'O impostor escapou!'):['Escaparam os dois!','Apanharam um!','Apanharam os dois!'][G.ap.length]}</h2><p class="sub">A palavra era <b>${esc(G.pal)}</b>. ${G.c.length?`Mais votados: ${lista(G.c.slice(0,3).map(([id,n])=>`${nome(id)} (${n})`))}.`:''}</p><p class="bebe">${G.ap.length?`${lista(G.ap.map(nome))}: três goles${G.ap.length>1?' cada um':''}.${G.ap.length<G.imps.length?` ${nome(G.imps.find(x=>!G.ap.includes(x)))} escapou e distribui dois.`:''}`:'Bebem um gole todos os que não eram impostores.'}</p>`,{baixo:bt('Nova palavra')})},
  mn:()=>meianoite()
 };
 const semNomes=()=>moldura('nomes'+S.G.t,`<h2>Quem joga?</h2><p class="sub">Este jogo usa os vossos nomes. Entrem pelo QR code ou escrevam-nos à mão.</p>${qr()}`,{baixo:bt('Escrever nomes','pessoas')});
@@ -243,7 +244,7 @@ const jaL=()=>st?.ps.some(p=>p[0]===me.id), P=id=>st?.ps.find(p=>p[0]===id);
 const guarda=()=>store('mascarade.tel',me);
 function envia(){me.s=Math.max((me.s||0)+1,Date.now());guarda();net.send({id:me.id,n:me.n,m:me.m,s:me.s,...(me.rid?{rid:me.rid,val:me.val,ms:me.ms}:{})})}
 function responde(val){const g=st.g;if(me.rid!==g.rid||g.t!=='quiz'){if(me.rid!==g.rid)me.ms=Date.now()-t0;me.rid=g.rid;me.val=val;navigator.vibrate?.(30);envia();tel()}}
-function chega(o){if(st&&o.v<=st.v)return;const ant=st?.g.rid;st=o;if(o.g.rid!==ant){ceu(o.g.ph==='r'||o.g.ph==='fim'||!o.g.t?'festa':'calmo');t0=Date.now();seg=false;if(me.on&&['q','v','w','ver'].includes(o.g.ph)&&ant!==undefined)navigator.vibrate?.(60)}
+function chega(o){if(st&&o.v<=st.v)return;if(o.ver>VER){try{if(sessionStorage.ver!=o.ver){sessionStorage.ver=o.ver;location.reload();return}}catch{}}const ant=st?.g.rid;st=o;if(o.g.rid!==ant){ceu(o.g.ph==='r'||o.g.ph==='fim'||!o.g.t?'festa':'calmo');t0=Date.now();seg=false;if(me.on&&['q','v','w','ver'].includes(o.g.ph)&&ant!==undefined)navigator.vibrate?.(60)}
  if(me.on&&o.out.includes(me.id)){me={id:uid(),n:me.n,m:me.m,on:false,room:me.room};guarda();chave='';mm='out'}tel()}
 const casca=(k,c,cor='#5a0f2c')=>draw(k,`<main class="tl" style="--c:${cor}"><div class="eu">${mask(me.m)}<span>${esc(me.n)}</span><span data-live="lig">${ligado?'':'A ligar…'}</span></div>${c}</main>`);
 const centro=(h,s,m)=>`<div class="c">${m===undefined?'':mask(m)}<h2>${h}</h2><p class="sub">${s}</p></div>`;
@@ -271,10 +272,10 @@ function tel(){
  if(g.t==='imp'){
   const dentro=g.papel?me.id in g.papel:g.quem?.includes(me.id);if(!dentro)return casca('ifora'+g.rid,centro('Entras na próxima','Esta ronda já começou. Observa e desconfia.',me.m),j.c);
   if(g.papel){const w=g.papel[me.id];return casca('is'+g.rid,`<div class="c"><p class="per">${g.ph==='ver'?'A tua carta secreta':'Uma palavra relacionada por pessoa'}</p><button class="segr" data-seg>${seg?(w?`<span>A palavra é</span><b>${esc(w)}</b>`:`<b>Impostor!</b><span>Não sabes a palavra. Ouve os outros e disfarça.</span>`):'<b>Segura aqui</b><span>Mantém o dedo para espreitar</span>'}</button>${g.ph==='ver'?`<div data-live="env" style="width:100%">${meu?`<p>${res?'Pronto. À espera dos outros.':'A enviar…'}</p>`:'<button class="b" data-a="visto">Já vi</button>'}</div>`:'<p>Podes voltar a espreitar.</p>'}</div>`,j.c)}
-  if(g.ph==='v')return casca('iv'+g.rid,`<p class="per">Quem é o impostor?</p>${votos(g.quem.filter(i=>i!==me.id),meu)}<p data-live="env">${meu?env+'. Podes mudar até fechar.':''}</p>`,j.c);
-  if(g.ph==='r'){const i=g.imps.includes(me.id);return casca('ir'+g.rid,centro(i?(g.apanhado?'Foste apanhado':'Escapaste!'):g.apanhado?'Apanhado!':'Enganaram-vos',i===g.apanhado?(i?'O grupo decide quem bebe: olha para o tablet.':'Um gole para ti.'):(i?'Saboreia o momento.':'Bom trabalho.'),me.m),i?'#c1123f':j.c)}}
+  if(g.ph==='v'){const n=g.n||1,sel=me.selR===g.rid?me.sel:[];return casca('iv'+g.rid,`<p class="per">${n>1?'Escolhe os dois impostores':'Quem é o impostor?'}</p><div class="vt" data-live="vt">${g.quem.filter(i=>i!==me.id).map(P).filter(Boolean).map(p=>`<button data-a="ri" data-v="${p[0]}" aria-pressed="${sel.includes(p[0])}">${mask(p[2])}<span>${esc(p[1])}</span></button>`).join('')}</div><p data-live="env">${sel.length<n?(sel.length?'Falta mais um nome.':n>1?'Toca em dois nomes.':'Toca num nome.'):env+'. Podes mudar até fechar.'}</p>`,j.c)}
+  if(g.ph==='r'){const i=g.imps.includes(me.id),ap=g.ap||[],eu=ap.includes(me.id),[h,t]=i?(eu?['Foste apanhado','Três goles para ti.']:['Escapaste!',ap.length?'Distribui dois goles.':'Saboreia o momento.']):!ap.length?['Enganaram-vos','Um gole para ti.']:ap.length<g.imps.length?['Apanharam um','O outro escapou. Cuidado com ele.']:['Bom faro!','Não escapou ninguém.'];return casca('ir'+g.rid,centro(h,t,me.m),i?'#c1123f':j.c)}}
  espreita()}
-Object.assign(ACT,{masc(v){me.m=+v;me.esc=1;entrada()},r:v=>responde(v),rq:v=>responde(+v),passo:()=>responde(''),visto:()=>responde(1),edita(){me.rid='';chave='';tel()},
+Object.assign(ACT,{masc(v){me.m=+v;me.esc=1;entrada()},r:v=>responde(v),rq:v=>responde(+v),ri(v){const g=st.g,n=g.n||1;if(me.selR!==g.rid){me.selR=g.rid;me.sel=[]}me.sel=me.sel.includes(v)?me.sel.filter(x=>x!==v):[...me.sel,v].slice(-n);if(me.sel.length===n)responde([...me.sel]);else tel()},passo:()=>responde(''),visto:()=>responde(1),edita(){me.rid='';chave='';tel()},
  souTablet(){tablet()}});
 function telemovel(room){
  me=store('mascarade.tel');if(!me||me.room!==room)me={id:uid(),n:me?.n||'',m:null,on:false,room};
