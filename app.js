@@ -53,7 +53,7 @@ const vazio=()=>({room:Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ234567
 const J=id=>S.ps.find(p=>p.id===id), nome=id=>esc(J(id)?.n||'?');
 const tels=()=>S.ps.filter(p=>!p.x&&(p.f||0)<2);
 const avatar=(p,cls='')=>`<div class="${cls}">${mask(p.m)}<span>${esc(p.n)}</span></div>`;
-const save=()=>store('mascarade.tablet2',S);
+const save=()=>store('mascarade.tablet3',S);
 // O crescendo: começa suave e aquece com o número de cartas que saem. Também se pode fixar o nível à mão.
 const nivel=()=>S.nivel||(S.n<10?1:S.n<26?2:3);
 function tira(k){let q=k;if(D[k+'2']||D[k+'3']){const a=nivel();if(Date.now()-S.tn>3*36e5)S.n=0;S.tn=Date.now();S.n++;const v=nivel(),x=Math.random();if(v>a&&!S.nivel)setTimeout(()=>aquece(v),700);
@@ -224,8 +224,9 @@ const ACT={
 };
 function liga(){ligado=0;net=new Net(S.room,'host','',recebe,n=>{const a=!!ligado;ligado=n;if(a!==!!n&&(!S.G||S.G.ph==='intro'))render()});pub()}
 function tablet(){
- S=store('mascarade.tablet2');if(!S||!SALA.test(S.room)||!Array.isArray(S.ps))S=vazio();if(Date.now()-(S.v||0)>5*36e5)S={...vazio(),nivel:S.nivel,som:S.som,used:S.used}; // festa antiga: sala nova
+ S=store('mascarade.tablet3');if(!S||!SALA.test(S.room)||!Array.isArray(S.ps))S=vazio();if(Date.now()-(S.v||0)>5*36e5)S={...vazio(),nivel:S.nivel,som:S.som,used:S.used}; // festa antiga: sala nova
  som=!!S.som;if(S.ps.some(p=>/^bot/.test(p.id))){S.G=null;S.ps=S.ps.filter(p=>!/^bot/.test(p.id))}
+ if(S.G?.A&&Object.keys(S.G.A).some(id=>!J(id)))S.G=null;
  if(S.G&&(S.G.t==='mn'||S.G.t==='bomba'||S.G.t==='cav'||S.G.gir))S.G=null;if(Date.now()-S.agua>36e5*3)S.agua=Date.now();
  if(!S.G)document.body.insertAdjacentHTML('beforeend',`<div id="pano"><i></i><i></i><div>${mask(0)}<p class="nome">Mascarade</p>${anoNovo()?`<p class="ano">Feliz ${new Date().getFullYear()}!</p>`:''}<button class="b" data-a="abre">Abrir o baile</button></div></div>`);
  liga();render();acordado();
@@ -297,6 +298,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('hashchange',()=>location.reload());
 const h=location.hash.slice(1).toUpperCase();
 if(SALA.test(h))telemovel(h);
-else if(store('mascarade.tablet2')||Math.min(innerWidth,innerHeight)>=600)tablet();
+else if(store('mascarade.tablet3')||Math.min(innerWidth,innerHeight)>=600)tablet();
 else draw('porta',`<main class="tl"><h1>Mascarade</h1><div class="c">${mask(0)}<form data-f="cod" style="display:grid;gap:12px;width:100%"><label for="cod">Código da sala, está no tablet</label><input id="cod" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="ABCDE"><p id="erro" role="alert"></p><button class="b">Entrar na sala</button></form></div><button class="b o" data-a="souTablet">Usar este ecrã como central</button></main>`),ceu('festa');
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
