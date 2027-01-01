@@ -41,7 +41,7 @@ const JOGOS={
  cav:{n:'A corrida',m:21,c:'#1b6636',d:'Escolhe um naipe e aposta goles.',r:['Antes da partida, cada um escolhe um naipe e diz em voz alta quantos goles aposta.','Cada carta virada faz avançar a máscara desse naipe.','Quem apostou no vencedor distribui os goles que apostou. Os outros bebem os seus.']},
  roda:{n:'Verdade ou consequência',m:4,c:'#7c1230',d:'A roda escolhe a vítima.',nomes:2,r:['A roda escolhe a vítima.','A vítima escolhe verdade ou consequência.','Quem recusar bebe três goles.']},
  bomba:{n:'A bomba',m:20,c:'#a63e08',d:'Responde e passa o tablet.',r:['Sai um tema e a bomba começa a contar.','Diz um exemplo em voz alta e passa o tablet à pessoa do lado.','Quem o tiver na mão quando rebentar bebe dois goles.']},
- imp:{n:'O impostor',m:1,c:'#3c1a5e',d:'Todos sabem a palavra, menos um.',tel:3,r:['Cada telemóvel mostra a palavra secreta. O impostor só vê o tema.','À vez, digam uma palavra relacionada, sem dar demasiado nas vistas.','Depois votam. Se apanharem um impostor, ele bebe três goles. Se não, bebem os outros.']},
+ imp:{n:'O impostor',m:1,c:'#3c1a5e',d:'Todos sabem a palavra, menos um.',tel:3,r:['Cada telemóvel mostra a palavra secreta. O impostor não vê nada.','À vez, digam uma palavra relacionada, sem dar demasiado nas vistas.','Depois votam. Se apanharem um impostor, ele bebe três goles. Se não, bebem os outros.']},
  quiz:{n:'O quiz',m:9,c:'#173a9c',d:'Dez perguntas, vinte segundos.',tel:2,r:['A pergunta aparece no tablet, a resposta dá-se no telemóvel.','Quanto mais depressa, mais pontos.','Quem errar bebe um gole.']}
 };
 const CREME='#fff3dc', NIVEIS=['Crescendo','Suave','Picante','Sem filtros'];
@@ -102,11 +102,11 @@ ring(){const G=S.G;if(!G.r||!G.r.some(Boolean)){G.r=shuf(['♠','♥','♣','♦
   if(G.fila?.length){G.cur=G.fila.shift();G.j++;return ronda('v',40,{a:G.cur[1],q:G.q,autor:G.cur[0]})}
   G.q=tira('baile');G.fila=null;ronda('w',90,{q:G.q})},
  imp(){const G=S.G;
-  if(G.ph==='ver'){clearTimeout(G_t);G.ordem=shuf(G.quem);return mostra('fala',{papel:G.papel,tema:G.tema})}
+  if(G.ph==='ver'){clearTimeout(G_t);G.ordem=shuf(G.quem);return mostra('fala',{papel:G.papel,tema:'segredo'})}
   if(G.ph==='fala')return ronda('v',60,{quem:G.quem});
   if(G.ph==='v'){fecha();const c=conta(G.A);G.c=c;const max=c[0]?.[1];G.top=c.filter(x=>x[1]===max).map(x=>x[0]);G.apanhado=G.top.length===1&&G.imps.includes(G.top[0]);SOM.certo();if(G.apanhado)confetis(50);return mostra('r',{imps:G.imps,palavra:G.pal,apanhado:G.apanhado,quem:G.quem})}
   const [pal,tema]=tira('impostor'),t=shuf(tels().map(p=>p.id)),n=t.length>=9?2:1;Object.assign(G,{pal,tema,quem:t,imps:t.slice(0,n),i:(G.i||0)+1});
-  G.papel=Object.fromEntries(t.map(id=>[id,G.imps.includes(id)?'':pal]));ronda('ver',0,{papel:G.papel,tema})}
+  G.papel=Object.fromEntries(t.map(id=>[id,G.imps.includes(id)?'':pal]));ronda('ver',0,{papel:G.papel,tema:'segredo'})}
 };
 const avanca=()=>{const G=S.G;if(!G)return;if(Date.now()-S.agua>45*6e4&&G.ph!=='intro'&&G.fechado!==false&&G.ph!=='on'){S.agua=Date.now();save();return pausaAgua()}PASSO[G.t]()};
 function pausaAgua(){SOM.sino();over.innerHTML=`<div class="cx"><h2>Pausa para água</h2><p class="sub">Um copo de água para cada pessoa. O jogo espera por vocês.</p><button class="b" data-a="fecha-agua">Já bebemos, continuar</button></div>`}
@@ -270,7 +270,7 @@ function tel(){
   if(g.ph==='r'){const a=g.autor===me.id,c=g.certos.includes(me.id),f=g.falhas.includes(me.id);return casca('br'+g.rid,centro(a?(g.certos.length?'Apanharam-te':'Ninguém descobriu!'):c?'Bom faro!':f?'Falhaste':'Não votaste',a?(g.certos.length?'A máscara caiu.':'Distribui três goles.'):c?'Estás safo.':f?'Um gole para ti.':'Vota na próxima.',a||!P(g.autor)?me.m:P(g.autor)[2]),j.c)}}
  if(g.t==='imp'){
   const dentro=g.papel?me.id in g.papel:g.quem?.includes(me.id);if(!dentro)return casca('ifora'+g.rid,centro('Entras na próxima','Esta ronda já começou. Observa e desconfia.',me.m),j.c);
-  if(g.papel){const w=g.papel[me.id];return casca('is'+g.rid,`<div class="c"><p class="per">${g.ph==='ver'?'A tua carta secreta':'Uma palavra relacionada por pessoa'}</p><button class="segr" data-seg>${seg?(w?`<span>A palavra é</span><b>${esc(w)}</b>`:`<b>Impostor!</b><span>O tema é ${esc(g.tema)}. Finge que sabes.</span>`):'<b>Segura aqui</b><span>Mantém o dedo para espreitar</span>'}</button>${g.ph==='ver'?`<div data-live="env" style="width:100%">${meu?`<p>${res?'Pronto. À espera dos outros.':'A enviar…'}</p>`:'<button class="b" data-a="visto">Já vi</button>'}</div>`:'<p>Podes voltar a espreitar.</p>'}</div>`,j.c)}
+  if(g.papel){const w=g.papel[me.id];return casca('is'+g.rid,`<div class="c"><p class="per">${g.ph==='ver'?'A tua carta secreta':'Uma palavra relacionada por pessoa'}</p><button class="segr" data-seg>${seg?(w?`<span>A palavra é</span><b>${esc(w)}</b>`:`<b>Impostor!</b><span>Não sabes a palavra. Ouve os outros e disfarça.</span>`):'<b>Segura aqui</b><span>Mantém o dedo para espreitar</span>'}</button>${g.ph==='ver'?`<div data-live="env" style="width:100%">${meu?`<p>${res?'Pronto. À espera dos outros.':'A enviar…'}</p>`:'<button class="b" data-a="visto">Já vi</button>'}</div>`:'<p>Podes voltar a espreitar.</p>'}</div>`,j.c)}
   if(g.ph==='v')return casca('iv'+g.rid,`<p class="per">Quem é o impostor?</p>${votos(g.quem.filter(i=>i!==me.id),meu)}<p data-live="env">${meu?env+'. Podes mudar até fechar.':''}</p>`,j.c);
   if(g.ph==='r'){const i=g.imps.includes(me.id);return casca('ir'+g.rid,centro(i?(g.apanhado?'Foste apanhado':'Escapaste!'):g.apanhado?'Apanhado!':'Enganaram-vos',i===g.apanhado?(i?'O grupo decide quem bebe: olha para o tablet.':'Um gole para ti.'):(i?'Saboreia o momento.':'Bom trabalho.'),me.m),i?'#c1123f':j.c)}}
  espreita()}
@@ -280,7 +280,7 @@ function telemovel(room){
  me=store('mascarade.tel');if(!me||me.room!==room)me={id:uid(),n:me?.n||'',m:null,on:false,room};
  net=new Net(room,'tel',me.id,chega,n=>{ligado=n;const e=app.querySelector('[data-live=lig]');if(e)e.textContent=n?'':'A ligar…';if(!st&&me.on)chave='',tel()});
  tel();setInterval(()=>{if(!me.on||!st)return;const g=st.g;if(!jaL()||(me.rid&&me.rid===g.rid&&!g.done?.includes(me.id)&&['q','v','w','ver'].includes(g.ph)))envia()},3500)}
-const mostraSeg=on=>{if(on===seg)return;seg=on;const e=$('[data-seg]');if(!e)return;const g=st.g,w=g.papel?.[me.id];e.innerHTML=on?(w?`<span>A palavra é</span><b>${esc(w)}</b>`:`<b>Impostor!</b><span>O tema é ${esc(g.tema)}. Finge que sabes.</span>`):'<b>Segura aqui</b><span>Mantém o dedo para espreitar</span>'};
+const mostraSeg=on=>{if(on===seg)return;seg=on;const e=$('[data-seg]');if(!e)return;const g=st.g,w=g.papel?.[me.id];e.innerHTML=on?(w?`<span>A palavra é</span><b>${esc(w)}</b>`:`<b>Impostor!</b><span>Não sabes a palavra. Ouve os outros e disfarça.</span>`):'<b>Segura aqui</b><span>Mantém o dedo para espreitar</span>'};
 addEventListener('pointerdown',e=>{audio();if(e.target.closest('[data-seg]'))mostraSeg(true)});
 for(const x of['pointerup','pointercancel','blur'])addEventListener(x,()=>mostraSeg(false));
 addEventListener('contextmenu',e=>e.target.closest('[data-seg]')&&e.preventDefault());
