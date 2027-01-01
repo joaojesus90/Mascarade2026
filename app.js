@@ -135,12 +135,13 @@ function svgRoda(){const n=S.ps.length,f=2*Math.PI/n,c=['#c1123f','#17101f','#0b
 const url=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'#'+S.room;
 function qr(){if(!qrs){const q=qrcode(0,'M');q.addData(url());q.make();qrs=q.createSvgTag({cellSize:4,margin:2,scalable:true}).replace(/fill="white"/,'fill="#fff3dc"').replace(/fill="black"/,'fill="#17040d"')}return `<button class="qr" data-a="pessoas" aria-label="Ver o QR code em grande">${qrs}</button>`}
 const alvoMN=()=>{const d=new Date();return d.getMonth()===11?+new Date(d.getFullYear()+1,0,1):+new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)};
+const anoNovo=()=>new Date().getMonth()!==11; // depois da meia-noite já não há contagem
 const falta=()=>{const s=Math.max(0,Math.ceil((alvoMN()-Date.now())/1000)),f=n=>String(n).padStart(2,'0');return `${s/3600|0}:${f((s/60|0)%60)}:${f(s%60)}`};
 const gente=()=>S.ps.length?`<div class="gente ${S.ps.length>8?'mt':''}">${S.ps.map(p=>avatar(p)).join('')}</div>`:'<p>Ainda não entrou ninguém.</p>';
 const estado=()=>ligado?'':'<p>Sem ligação aos telemóveis. Os jogos só de tablet funcionam na mesma.</p>';
 
 const term=()=>`<div class="term" role="group" aria-label="Temperatura das perguntas"><span class="ch" aria-hidden="true">${chama(1)}${chama(nivel()>1)}${chama(nivel()>2)}</span>${NIVEIS.map((n,i)=>`<button data-a="nivel" data-v="${i}" aria-pressed="${S.nivel===i}">${n}</button>`).join('')}</div>`;
-function home(){draw('home',`<main class="home host"><header class="cima"><div class="tit"><h1>Mascarade</h1><button class="cont" data-a="meianoite"><b data-live="mn">${falta()}</b><span>até à meia-noite. Tocar para abrir a contagem.</span></button></div><div class="heroi">${mask(0)}</div><div class="join">${qr()}<p>Aponta a câmara<br>e entra no baile<span class="cod">${S.room}</span></p></div></header>
+function home(){draw('home',`<main class="home host"><header class="cima"><div class="tit"><h1>Mascarade</h1>${anoNovo()?`<button class="cont" data-a="brinde"><b>Feliz ${new Date().getFullYear()}!</b><span>Tocar para fazer um brinde.</span></button>`:`<button class="cont" data-a="meianoite"><b data-live="mn">${falta()}</b><span>até à meia-noite. Tocar para abrir a contagem.</span></button>`}</div><div class="heroi">${mask(0)}</div><div class="join">${qr()}<p>Aponta a câmara<br>e entra no baile<span class="cod">${S.room}</span></p></div></header>
  <section class="tiles">${Object.entries(JOGOS).map(([id,j])=>`<button class="tile" data-a="jogo" data-v="${id}" style="--c:${j.c}">${j.tel?'<svg class="tel" viewBox="0 0 18 28" role="img" aria-label="Joga-se com o telemóvel"><rect x="1.5" y="1.5" width="15" height="25" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M7 22h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>':''}${mask(j.m)}<h2>${j.n}</h2><p>${j.d}</p></button>`).join('')}</section>
  <footer class="base"><div data-live="term">${term()}</div><div class="pl" data-live="gente">${S.ps.length?gente():''}${estado()}</div><div class="opts"><button class="t" data-a="pessoas">Jogadores</button><button class="t" data-a="som" data-live="som">${S.som?'Tirar som':'Pôr som'}</button><button class="t" data-a="ecra">Ecrã inteiro</button></div></footer></main>`);ceu('festa')}
 
@@ -218,19 +219,20 @@ const ACT={
  tira(v){if(!J(v).x)S.out.push(v);S.ps=S.ps.filter(p=>p.id!==v);quemLista();ui()},
  bots(){bots?tiraBots():ligaBots();if(over.innerHTML)pessoas()},
  nova(v,el){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Tira toda a gente. Confirmar?';return}net?.close(true);bots=null;const {nivel:nv,som:s,used}=S;S={...vazio(),nivel:nv,som:s,used};qrs='';seen={};chave='';over.innerHTML='';liga();ui();pessoas()},
+ brinde(){S.G={t:'mn',ph:'bad',i:12,alvo:Date.now()};SOM.certo();ui();confetis(160)},
  meianoite(){MN=null;over.innerHTML='';S.G={t:'mn',ph:'c',alvo:alvoMN()};S.avisou=S.G.alvo;ui()},ensaio(){S.G.alvo=Date.now()+13e3;render()}
 };
 function liga(){ligado=0;net=new Net(S.room,'host','',recebe,n=>{const a=!!ligado;ligado=n;if(a!==!!n&&(!S.G||S.G.ph==='intro'))render()});pub()}
 function tablet(){
  S=store('mascarade.tablet2');if(!S||!SALA.test(S.room)||!Array.isArray(S.ps))S=vazio();som=!!S.som;S.ps=S.ps.filter(p=>!/^bot/.test(p.id));
  if(S.G&&(S.G.t==='mn'||S.G.t==='bomba'||S.G.t==='cav'||S.G.gir))S.G=null;if(Date.now()-S.agua>36e5*3)S.agua=Date.now();
- if(!S.G)document.body.insertAdjacentHTML('beforeend',`<div id="pano"><i></i><i></i><div>${mask(0)}<p class="nome">Mascarade</p><button class="b" data-a="abre">Abrir o baile</button></div></div>`);
+ if(!S.G)document.body.insertAdjacentHTML('beforeend',`<div id="pano"><i></i><i></i><div>${mask(0)}<p class="nome">Mascarade</p>${anoNovo()?`<p class="ano">Feliz ${new Date().getFullYear()}!</p>`:''}<button class="b" data-a="abre">Abrir o baile</button></div></div>`);
  liga();render();acordado();
  setInterval(()=>{const G=S.G;
   if(!G){const e=app.querySelector('[data-live=mn]');if(e&&e.textContent!==falta())e.textContent=falta()}
   if(G?.fim){const r=G.fim-Date.now(),s=Math.max(0,Math.ceil(r/1000)),e=$('#tempo'),b=$('#barra');if(e&&e.textContent!=s){e.textContent=s;if(s<=5&&s>0)SOM.tic()}if(b)b.style.width=Math.max(0,r/G.seg/10)+'%';if(r<=0&&!G.fechado)PASSO[G.t]()}
   ticMN();
-  const a=alvoMN(),m=a-Date.now();if(!$('#pano')&&m<3*6e4&&m>15e3&&S.avisou!==a&&G?.t!=='mn'&&G?.ph!=='on'){S.avisou=a;save();SOM.sino();over.innerHTML=`<div class="cx"><h2>Quase meia-noite!</h2><p class="sub">Vão buscar as passas e o espumante. O jogo pode esperar.</p><div class="baixo"><button class="b" data-a="meianoite">Abrir a contagem</button><button class="t" data-a="fecha">Agora não</button></div></div>`}
+  const a=alvoMN(),m=a-Date.now();if(!anoNovo()&&!$('#pano')&&m<3*6e4&&m>15e3&&S.avisou!==a&&G?.t!=='mn'&&G?.ph!=='on'){S.avisou=a;save();SOM.sino();over.innerHTML=`<div class="cx"><h2>Quase meia-noite!</h2><p class="sub">Vão buscar as passas e o espumante. O jogo pode esperar.</p><div class="baixo"><button class="b" data-a="meianoite">Abrir a contagem</button><button class="t" data-a="fecha">Agora não</button></div></div>`}
  },200)}
 
 /* =====================================================  TELEMÓVEL  ===================================================== */

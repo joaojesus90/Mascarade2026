@@ -23,6 +23,7 @@ svg{display:block}.mask{width:100%;height:auto;overflow:visible}
 #pano i{position:absolute;top:-2%;bottom:-2%;width:50.5%;left:0;transform-origin:left;background:linear-gradient(#0000 60%,#0009),repeating-linear-gradient(90deg,#33030f 0,#7d0c27 2.6%,#c4203f 5%,#960f2e 6.6%,#560719 9.6%,#33030f 12.5%);border-right:10px solid;border-image:linear-gradient(#ffe39a,#a5661a,#f2c65c) 1;box-shadow:0 0 50px #000;transition:transform 2.3s cubic-bezier(.7,0,.15,1)}
 #pano i+i{left:auto;right:0;transform-origin:right;border-right:0;border-left:10px solid}
 #pano div{position:relative;display:grid;justify-items:center;gap:22px;transition:opacity .45s,transform .6s}#pano .mask{width:min(56vw,430px);filter:drop-shadow(0 18px 22px #000a)}#pano .nome{font-size:clamp(58px,12vw,132px)}
+#pano .ano{font-size:clamp(26px,4.4vw,46px);font-weight:700;text-shadow:0 3px 10px #000}
 #pano.vai i{transform:scaleX(0)}#pano.vai div{opacity:0;transform:scale(1.12)}#pano.vai{pointer-events:none}
 
 /* Salão: início no tablet */
